@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adele Labs · SQL-тренажёр</title>
+<meta name="claude:search" content="Тренажёр SQL в браузере: свои таблицы, задания с автопроверкой, визуальный просмотр базы данных и доска достижений в виде значков-пинов. Мобильная версия с кнопкой Enter. Похож на SQL-песочницу и учебник по запросам.">
+<style>
+:root{--bg:#f2f3f5;--card:#fff;--tx:#1b1b1f;--mu:#80848f;--bd:#e7e9ee;--dot:#d3d6de;--chip:#f4f5f8;--btn:#16171a;--btx:#fff;--sb:#c6cbd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sb:#3a4152;--bg:#111317;--card:#1c1f26;--tx:#eceef3;--mu:#98a0b0;--bd:#2c313c;--dot:#313744;--chip:#262a33;--btn:#f2f3f5;--btx:#16171a}}
+:root[data-theme=dark]{--sb:#3a4152;--bg:#111317;--card:#1c1f26;--tx:#eceef3;--mu:#98a0b0;--bd:#2c313c;--dot:#313744;--chip:#262a33;--btn:#f2f3f5;--btx:#16171a}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.i{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
+#ld{position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;transition:opacity .5s}#ld.hide{opacity:0;pointer-events:none}
+.lw{text-align:center}.lg{width:70px;height:90px}
+.lg path{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.2s ease forwards,fl .5s .9s ease forwards}
+@keyframes dr{to{stroke-dashoffset:0}}@keyframes fl{to{fill-opacity:1}}
+.lt{font-weight:800;font-size:22px;letter-spacing:-.02em;margin:14px 0}
+header{display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--bd)}
+.brand{display:flex;gap:10px;align-items:center;margin-right:auto}.brand b{font-size:18px;letter-spacing:-.02em}.brand small{display:block;color:var(--mu);font-size:12px;line-height:1.1}
+.mk{width:36px;height:36px;padding:7px;background:#16171a;color:#fff;border-radius:11px}
+.pill{border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:6px 14px;font-size:14px;display:flex;gap:6px;align-items:center;position:relative}.pill:hover{border-color:var(--tx)}
+.pill.dot:after{content:"";position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1.1fr) minmax(0,1fr);gap:14px;padding:14px 24px;overflow:hidden}
+.pane{background:var(--card);border-radius:20px;padding:16px;display:flex;flex-direction:column;min-height:0;overflow:auto;gap:10px}
+h2{font-size:18px;margin:0}
+/* пастельные блоки */
+.ev{--b0:#fff1a0;--b1:#ecd35c}.say{--b0:#b9c8ff;--b1:#8da3f0}.mem{--b0:#ffd2ae;--b1:#eaa774}.rep{--b0:#dac7f6;--b1:#b293e5}.dev{--b0:#bde8c3;--b1:#84c68d}.cg{--b0:#ffe3a6;--b1:#e0b44f}.ord{--b0:#ffc9de;--b1:#ee9bbc}
+.tk{position:relative;text-align:left;width:100%;background:var(--b0);border:1.5px solid var(--b1);border-radius:8px;color:#1b1b1f;font-weight:500;padding:9px 12px;display:flex;gap:8px;align-items:flex-start;flex:none}
+.tk small{display:block;font-weight:400;opacity:.75;font-size:12px}
+.tk.cur{outline:2px dashed #5b7cff;outline-offset:3px}
+.cbx{flex:0 0 18px;height:18px;border-radius:5px;border:1.5px solid #0006;margin-top:1px;display:grid;place-items:center;color:#fff}
+.done .cbx{background:#2da44e;border-color:#2da44e}
+.goal{background:var(--chip);border-radius:12px;padding:10px 12px;flex:none}.goal b{display:block}.goal span{color:var(--mu);font-size:14px}
+.ws{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:18px 18px;border-radius:14px;padding:10px;flex:none}
+#q{width:100%;height:150px;resize:vertical;display:block;background:#0f1420;color:#e6edf3;border:0;border-radius:12px;padding:10px 12px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;outline:2px solid transparent;tab-size:2}
+#q:focus{outline-color:#5b7cff}
+.bar{display:flex;gap:8px;flex:none}
+.go{flex:1;background:var(--btn);color:var(--btx);border:0;border-radius:14px;padding:11px;font-weight:600;display:flex;gap:8px;justify-content:center;align-items:center}
+.go.alt{background:var(--chip);color:var(--mu);flex:.6}.go small{opacity:.6;font-weight:400}
+#msg{background:#0f1420;color:#8b949e;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;border-radius:14px;padding:10px 12px;white-space:pre-wrap;flex:none}
+#msg .err{color:#ff8b8b}#msg .ok{color:#7ee787}#msg .u{color:#79c0ff}
+.nx{margin-left:8px;border:0;background:#fff;color:#16171a;border-radius:999px;padding:3px 12px;font-weight:600}
+.tw{overflow:auto;border:1px solid var(--bd);border-radius:12px;flex:none;max-height:100%}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--bd)}
+th{background:var(--chip);font-weight:600;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.nu{color:var(--mu);font-style:italic}
+tr.nw td{background:#2da44e22}
+.empty{color:var(--mu);padding:14px 4px}
+/* база */
+.stage{border-radius:14px;background:linear-gradient(160deg,#2c313c,#1b1f27);padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:auto;color:var(--tx)}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:2px}
+.tab{flex:none;border:2px solid transparent;background:var(--card);border-radius:11px;padding:5px 12px;font-size:13px;display:flex;gap:6px;align-items:center;position:relative}
+.tab.on{border-color:var(--tx)}.tab i{width:10px;height:10px;border-radius:3px;background:var(--b0);box-shadow:inset 0 0 0 1.5px var(--b1)}
+.tab.fl:after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#2da44e;box-shadow:0 0 0 2px #2c313c}
+.dbv{background:var(--card);border-radius:12px;overflow:auto;flex:none}
+.meta{padding:8px 12px;font-size:13px;color:var(--mu);display:flex;gap:10px;flex-wrap:wrap}
+.sch{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.sc{background:var(--card);border-radius:12px;overflow:hidden}
+.sc h4{margin:0;padding:8px 12px;background:var(--b0);color:#1b1b1f;border-bottom:1.5px solid var(--b1);font-size:14px;display:flex;justify-content:space-between}
+.sc div{padding:6px 12px;font-size:13px;display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd)}.sc div:first-of-type{border:0}
+.sc em{margin-left:auto;color:var(--mu);font-style:normal;font-size:12px}
+.fk{border-radius:6px;padding:0 6px;font-size:11px;background:var(--b0);color:#1b1b1f;border:1.5px solid var(--b1)}
+.key{color:#e0a000}
+/* доска пинов */
+#pm{position:fixed;inset:0;z-index:90;background:#0006;display:none;align-items:center;justify-content:center;padding:16px}#pm.on{display:flex}
+.pmb{background:var(--card);border-radius:20px;padding:16px;width:min(720px,100%);max-height:88dvh;overflow:auto}
+.pmh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pmh button{border:0;background:var(--chip);width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.n{background:var(--chip);border-radius:8px;padding:1px 8px;font-size:13px;margin-left:8px;font-weight:400}
+.board{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:18px 18px;background-color:var(--bg);border-radius:16px;padding:18px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 8px}
+.pin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;font-size:13px;transform:rotate(var(--r))}
+.pn{width:74px;height:74px;border-radius:50%;background:var(--b0);border:3.5px solid var(--b1);display:grid;place-items:center;color:#1b1b1f;position:relative;box-shadow:0 4px 10px #0003,inset 0 -6px 0 #0001}
+.pn:before{content:"";position:absolute;top:-9px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa1ae 60%,#5d6472);box-shadow:0 1px 3px #0005}
+.pn:after{content:"";position:absolute;left:12px;top:10px;width:16px;height:8px;border-radius:8px;background:#fff8;transform:rotate(-35deg)}
+.pin.lk .pn{background:transparent;border:2px dashed var(--mu);box-shadow:none;color:var(--mu)}.pin.lk .pn:before,.pin.lk .pn:after{display:none}.pin.lk .pn svg{opacity:.35}
+.pin b{display:block}.pin small{color:var(--mu);font-size:12px;line-height:1.2;max-width:120px}
+.pin.fresh .pn{animation:st .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes st{0%{transform:translateY(-40px) scale(1.5) rotate(-14deg);opacity:0}100%{transform:none;opacity:1}}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--btn);color:var(--btx);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:120;white-space:nowrap}#toast.on{opacity:1}
+#nav,#kb{display:none}
+@media(max-width:900px){
+ main{display:block;padding:8px}
+ .pane{display:none;height:100%;border-radius:16px;padding:12px}
+ body[data-tab="0"] #p0,body[data-tab="1"] #p1,body[data-tab="2"] #p2{display:flex}
+ header{padding:8px 14px}.brand small{display:none}.pill span.t{display:none}
+ #nav{display:flex;gap:4px;background:var(--card);border-top:1px solid var(--bd);padding:6px 8px}
+ #nav button{flex:1;border:0;background:transparent;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px;border-radius:10px}
+ #nav button.on{color:var(--tx);background:var(--chip);font-weight:600}
+ #q{font-size:16px;height:130px}
+ #p1{padding-bottom:84px}
+ body[data-tab="1"] #kb{display:flex;position:fixed;left:0;right:0;bottom:var(--kbb,62px);z-index:40;gap:6px;align-items:center;background:var(--card);border-top:1px solid var(--bd);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px #0002}
+ .ks{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+ .ks button,#nl{flex:none;border:0;background:var(--chip);border-radius:10px;min-width:40px;height:44px;padding:0 12px;font:600 14px ui-monospace,Menlo,monospace}
+ #ent{flex:none;height:44px;border:0;border-radius:14px;background:var(--btn);color:var(--btx);font-weight:700;padding:0 16px;display:flex;gap:6px;align-items:center}
+ #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+ .board{grid-template-columns:repeat(3,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ===== ноутбук и блокнот (плоская версия, без 3D) ===== */
+.pane{position:relative}
+main.scene{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:28px;padding:16px 28px 20px;align-items:stretch}
+.nb{align-self:center;max-height:100%;padding:16px 16px 16px 44px;background-color:var(--card);background-image:repeating-linear-gradient(transparent 0 27px,var(--bd) 27px 28px);transform:rotate(-1deg);box-shadow:0 10px 24px #0002;border-radius:8px 16px 16px 8px}
+.nb:before{content:"";position:absolute;left:36px;top:0;bottom:0;width:1.5px;background:#e5484d66}
+.nb:after{content:"";position:absolute;left:5px;top:12px;bottom:12px;width:26px;background:radial-gradient(ellipse 11px 4px at 13px 12px,#8a909e 0 65%,transparent 70%) 0 0/26px 24px repeat-y}
+.nb h2{font:800 22px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em}
+.stagew{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;height:100%;min-width:0}
+.lap{width:100%;max-width:1180px;height:100%;max-height:860px;display:flex;flex-direction:column;align-items:center;min-height:0}
+.lid{flex:1;min-height:0;width:100%}
+.scr{width:100%;height:100%;background:#0a0b0e;border:3px solid #c4c8d2;border-radius:18px 18px 4px 4px;padding:12px 10px 10px;position:relative;box-shadow:0 14px 34px #0004}
+.scr:before{content:"";position:absolute;top:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#262a34;box-shadow:0 0 0 1.5px #14161c}
+.scr-in{height:100%;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#0f1219;--card:#181c25;--tx:#eceef3;--mu:#98a0b0;--bd:#2c313c;--chip:#232834;--btn:#f2f3f5;--btx:#16171a;--dot:#262c3a;color:var(--tx);animation:fi .6s .3s both}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.base{flex:none;position:relative;width:104%;height:16px;border-radius:2px 2px 20px 20px;background:linear-gradient(#e3e6ec,#a9afbc);box-shadow:0 8px 14px #0003}
+.base:before{content:"";position:absolute;left:50%;top:0;width:16%;height:6px;margin-left:-8%;border-radius:0 0 10px 10px;background:#9096a4}
+.wbar{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:8px 12px;background:#141720;border-bottom:1px solid var(--bd);flex:none}
+.wbar:after{content:"adele-sql";margin-left:auto;color:var(--mu);font:12px ui-monospace,Menlo,monospace}
+.wbar i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.wbar i:nth-child(2){background:#febc2e}.wbar i:nth-child(3){background:#28c840;margin-right:10px}
+.wt{border:0;background:transparent;color:var(--mu);border-radius:8px;padding:5px 12px;display:flex;gap:6px;align-items:center;font-size:13px}.wt.on{background:var(--chip);color:var(--tx)}
+.wmain{flex:1;min-height:0;position:relative}
+.wmain .pane{height:100%;background:transparent;border-radius:0;padding:14px}
+#p2{display:none}body[data-tab="2"] #p1{display:none}body[data-tab="2"] #p2{display:flex}
+.wmain #p1{gap:10px}
+.wmain #p1 .ws{flex:0 0 clamp(120px,34%,260px);display:flex;padding:8px}
+.wmain #q{flex:1;height:auto;min-height:0;resize:none}
+.wmain #out{flex:1 1 0;min-height:70px;max-height:none}
+.wmain #msg{max-height:96px;overflow:auto}
+@media(max-width:900px){
+ main.scene{display:block;padding:6px}
+ .nb{height:100%;transform:none;border-radius:14px}
+ body[data-tab="0"] .stagew{display:none}
+ .lap{max-width:none;max-height:none}
+ .base,.wbar{display:none}
+ .scr{padding:4px;border-width:2px;border-radius:12px;box-shadow:none}
+ .scr:before{display:none}
+ .go small{display:none}
+ .wmain .pane{padding:10px}
+ .wmain #p1 .ws{flex-basis:clamp(100px,26%,160px)}
+ .wmain #p1{padding-bottom:84px}
+}
+</style></head><body data-tab="1">
+<div id="ld"><div class="lw"><svg class="lg" viewBox="0 0 361 462"><path pathLength="1" d="M361 111.247C361 49.9761 311.288 0.127619 250.138 0.0236722C250.138 0.0236722 250.069 0.0236722 250.045 0.0236722C250.022 0.0236722 249.976 0.0236722 249.953 0.0236722C249.907 0.0236722 249.873 0.0236722 249.826 0.0236722C230.119 -0.299719 210.885 2.69165 192.712 8.91694C153.171 22.4301 118.657 51.6393 95.5487 91.1739C55.9962 158.809 66.063 241.793 95.9868 306.391L0 439.836H27.2601L107.368 328.474C112.488 337.413 117.954 345.868 123.697 353.698C148.823 387.932 178.851 410.107 199.607 422.685C263.791 461.561 346.459 462 349.941 462H361V295.719H261.035V221.928C317.089 216.338 361 168.846 361 111.259V111.247ZM111.093 285.359C87.6382 227.195 82.6682 157.007 114.621 102.354C125.207 84.2672 138.434 68.6635 153.517 56.1668C144.222 72.4172 138.883 91.2085 138.883 111.236C138.883 144.349 153.424 174.112 176.418 194.497L111.081 285.347L111.093 285.359ZM238.895 417.603C229.37 413.688 219.972 409.114 211.035 403.697C191.997 392.171 164.483 371.843 141.501 340.555C136.289 333.463 131.377 325.864 126.787 317.86H238.895V417.603ZM238.895 295.707H130.915L194.372 207.479C207.714 215.241 222.797 220.311 238.895 221.916V295.707ZM238.895 199.545C227.606 198.136 216.951 194.659 207.368 189.416L238.895 145.596V199.556V199.545ZM338.86 317.86V439.374C323.212 438.404 292.919 435.274 261.023 425.468V317.86H338.86ZM189.471 176.364C172.013 160.091 161.012 136.957 161.012 111.236C161.012 62.1264 200.899 22.176 249.93 22.176C298.961 22.176 338.848 62.1264 338.848 111.236C338.848 156.58 304.819 194.047 261.012 199.533V76.8869L189.471 176.364Z"/></svg><div class="lt">Adele Labs</div></div></div>
+<header><div class="brand"><svg class="mk" viewBox="0 0 361 462"><path fill="currentColor" d="M361 111.247C361 49.9761 311.288 0.127619 250.138 0.0236722C250.138 0.0236722 250.069 0.0236722 250.045 0.0236722C250.022 0.0236722 249.976 0.0236722 249.953 0.0236722C249.907 0.0236722 249.873 0.0236722 249.826 0.0236722C230.119 -0.299719 210.885 2.69165 192.712 8.91694C153.171 22.4301 118.657 51.6393 95.5487 91.1739C55.9962 158.809 66.063 241.793 95.9868 306.391L0 439.836H27.2601L107.368 328.474C112.488 337.413 117.954 345.868 123.697 353.698C148.823 387.932 178.851 410.107 199.607 422.685C263.791 461.561 346.459 462 349.941 462H361V295.719H261.035V221.928C317.089 216.338 361 168.846 361 111.259V111.247ZM111.093 285.359C87.6382 227.195 82.6682 157.007 114.621 102.354C125.207 84.2672 138.434 68.6635 153.517 56.1668C144.222 72.4172 138.883 91.2085 138.883 111.236C138.883 144.349 153.424 174.112 176.418 194.497L111.081 285.347L111.093 285.359ZM238.895 417.603C229.37 413.688 219.972 409.114 211.035 403.697C191.997 392.171 164.483 371.843 141.501 340.555C136.289 333.463 131.377 325.864 126.787 317.86H238.895V417.603ZM238.895 295.707H130.915L194.372 207.479C207.714 215.241 222.797 220.311 238.895 221.916V295.707ZM238.895 199.545C227.606 198.136 216.951 194.659 207.368 189.416L238.895 145.596V199.556V199.545ZM338.86 317.86V439.374C323.212 438.404 292.919 435.274 261.023 425.468V317.86H338.86ZM189.471 176.364C172.013 160.091 161.012 136.957 161.012 111.236C161.012 62.1264 200.899 22.176 249.93 22.176C298.961 22.176 338.848 62.1264 338.848 111.236C338.848 156.58 304.819 194.047 261.012 199.533V76.8869L189.471 176.364Z"/></svg><div><b>Adele Labs</b><small>SQL-тренажёр: таблицы, запросы, пины</small></div></div>
+<button class="pill" id="rs" title="Вернуть исходную базу"></button><button class="pill" id="pb"></button></header>
+<main class="scene">
+<section class="pane nb" id="p0"><h2>Блокнот</h2><div id="tl" style="display:flex;flex-direction:column;gap:8px"></div></section>
+<div class="stagew"><div class="lap" id="lap"><div class="lid" id="lid"><div class="scr"><div class="scr-in" id="si"><div class="wbar"><i></i><i></i><i></i><button class="wt on" data-n="1"></button><button class="wt" data-n="2"></button></div><div class="wmain"><section class="pane" id="p1"><div class="goal" id="goal"></div>
+<div class="ws"><textarea id="q" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="enter" placeholder="SELECT * FROM students"></textarea></div>
+<div class="bar"><button class="go" id="run"></button><button class="go alt" id="clr"></button></div>
+<div id="msg"><span class="u">Готово к работе.</span> Напиши запрос и нажми Enter или «Выполнить».</div>
+<div class="tw" id="out" hidden></div></section><section class="pane" id="p2"><h2>База данных</h2><div class="stage"><div class="tabs" id="tabs"></div><div id="dbv"></div></div></section></div></div></div></div><div class="base"></div></div></div>
+</main>
+<div id="kb"><div class="ks" id="ks"></div><button id="nl" title="Новая строка">↵</button><button id="ent"></button></div>
+<nav id="nav"></nav><div id="toast"></div>
+<div id="pm"><div class="pmb"><div class="pmh"><h2>Пины<span class="n" id="pc"></span></h2><button id="px"></button></div><div class="board" id="bd"></div></div></div>
+<script>
+const P={play:'<path fill="currentColor" d="M7 4l13 8-13 8z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12l5 5 9-10"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',branch:'<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/>',repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',flag:'<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',db:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v8"/>',enter:'<path d="M20 5v7a3 3 0 0 1-3 3H5M9 11l-4 4 4 4"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',sort:'<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>'};
+const ic=(n,s=18)=>`<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}">${P[n]}</svg>`;
+const $=id=>document.getElementById(id),H=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+setTimeout(()=>{$('ld').classList.add('hide');setTimeout(()=>$('ld').remove(),600)},1300);
+/* ===== мини-движок SQL ===== */
+const err=m=>{throw Error(m)},AG=['COUNT','SUM','AVG','MIN','MAX'],KW=['WHERE','JOIN','INNER','LEFT','ON','GROUP','ORDER','LIMIT','HAVING'];
+const tb=(db,n)=>db[Object.keys(db).find(k=>k.toLowerCase()==n.toLowerCase())]||err('Нет таблицы «'+n+'». Посмотри вкладки в разделе «База»');
+const look=(c,q,col)=>{for(const a of Object.keys(c)){if(q&&a.toLowerCase()!=q.toLowerCase())continue;for(const k in c[a])if(k.toLowerCase()==col.toLowerCase())return c[a][k]}err('Нет столбца «'+(q?q+'.':'')+col+'»')};
+function lex(s){const t=[],r=/\s*(?:(--[^\n]*)|('(?:[^']|'')*')|(\d+(?:\.\d+)?)|([A-Za-zА-Яа-яЁё_][\wА-Яа-яЁё]*)|(<=|>=|<>|!=|[-+*\/(),.=<>;]))/y;let p=0,m;
+ while(s.slice(p).trim()){r.lastIndex=p;m=r.exec(s);if(!m)err('Неожиданный символ «'+s.slice(p).trim()[0]+'»');p=r.lastIndex;if(m[1])continue;
+  const k=m[2]?{k:'s',v:m[2].slice(1,-1).replace(/''/g,"'")}:m[3]?{k:'n',v:+m[3]}:m[4]?{k:'w',v:m[4],u:m[4].toUpperCase()}:{k:'o',v:m[5],u:m[5]};k.a=p-m[0].trim().length;k.b=p;t.push(k)}
+ return t}
+function parse(src){const T=lex(src);let i=0,hasAgg=0;
+ const pk=()=>T[i],nx=()=>T[i++]||err('Запрос оборван: не хватает продолжения'),is=(...u)=>T[i]&&T[i].k!='s'&&u.includes(T[i].u),eat=(...u)=>is(...u)?T[i++]:null,
+ need=u=>eat(u)||err('Ожидалось '+u+(T[i]?', а найдено «'+T[i].v+'»':' в конце запроса'));
+ const bin=(sub,ops,fn)=>()=>{let a=sub();while(is(...ops)){const o=nx().u,b=sub(),l=a;a=(c,g)=>fn(o,l(c,g),b(c,g))}return a};
+ const mul=()=>{};
+ function pr(){const t=nx();
+  if(t.k=='n'||t.k=='s')return()=>t.v;
+  if(t.u=='NULL')return()=>null;
+  if(t.u=='('){const e=ex();need(')');return e}
+  if(t.u=='-'){const e=pr();return(c,g)=>-e(c,g)}
+  if(t.k=='w'){
+   if(is('(')){nx();const f=t.u;let a=null,star=0;const d=eat('DISTINCT');if(eat('*'))star=1;else if(!is(')'))a=ex();need(')');
+    if(AG.includes(f)){hasAgg=1;return(c,g)=>{let v=star?g.map(()=>1):g.map(x=>a(x)).filter(x=>x!=null);if(d)v=[...new Set(v)];const s=v.reduce((p,x)=>p+x,0);return f=='COUNT'?v.length:!v.length?null:f=='SUM'?s:f=='AVG'?s/v.length:f=='MIN'?v.reduce((x,y)=>y<x?y:x):v.reduce((x,y)=>y>x?y:x)}}
+    return(c,g)=>{const v=a(c,g);return f=='UPPER'?String(v).toUpperCase():f=='LOWER'?String(v).toLowerCase():f=='LENGTH'?String(v).length:f=='ROUND'?Math.round(v):err('Неизвестная функция '+f)}}
+   let q=null,col=t.v;if(eat('.')){q=t.v;col=nx().v}return c=>look(c,q,col)}
+  err('Неожиданный символ «'+t.v+'»')}
+ const mu=bin(pr,['*','/'],(o,x,y)=>o=='*'?x*y:x/y),ad=bin(mu,['+','-'],(o,x,y)=>o=='+'?(typeof x=='string'||typeof y=='string'?''+x+y:x+y):x-y);
+ function cmp(){let a=ad();for(;;){const l=a;
+  if(is('=','<>','!=','<','>','<=','>=')){const o=nx().u,b=ad();a=(c,g)=>{const x=l(c,g),y=b(c,g);if(x==null||y==null)return false;return o=='='?x==y:o=='<'?x<y:o=='>'?x>y:o=='<='?x<=y:o=='>='?x>=y:x!=y}}
+  else if(eat('IS')){const n=eat('NOT');need('NULL');a=(c,g)=>(l(c,g)==null)!=!!n}
+  else{const n=is('NOT')&&['LIKE','IN','BETWEEN'].includes(T[i+1]&&T[i+1].u)?(nx(),1):0;
+   if(eat('LIKE')){const b=ad();a=(c,g)=>new RegExp('^'+String(b(c,g)).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$','i').test(l(c,g))!=!!n}
+   else if(eat('IN')){need('(');const L=[];do L.push(ad());while(eat(','));need(')');a=(c,g)=>L.some(f=>f(c,g)==l(c,g))!=!!n}
+   else if(eat('BETWEEN')){const lo=ad();need('AND');const hi=ad();a=(c,g)=>{const v=l(c,g);return(v>=lo(c,g)&&v<=hi(c,g))!=!!n}}
+   else break}}return a}
+ function nt(){if(eat('NOT')){const e=nt();return(c,g)=>!e(c,g)}return cmp()}
+ const an=bin(nt,['AND'],(o,x,y)=>x&&y),ex=bin(an,['OR'],(o,x,y)=>x||y);
+ const alias=d=>eat('AS')?nx().v:pk()&&pk().k=='w'&&!KW.includes(pk().u)?nx().v:d;
+ function sel(){const dist=eat('DISTINCT'),items=[];
+  do{if(is('*')){nx();items.push({star:1})}else{const a=pk()?pk().a:0,f=ex();let n=src.slice(a,T[i-1].b);if(eat('AS'))n=nx().v;items.push({f,n})}}while(eat(','));
+  need('FROM');const tn=nx().v,al=alias(tn),js=[];
+  while(is('JOIN','INNER','LEFT')){const left=eat('LEFT');eat('INNER');need('JOIN');const jt=nx().v,ja=alias(jt);need('ON');js.push({jt,ja,on:ex(),left})}
+  const w=eat('WHERE')?ex():null;let gb=null;if(eat('GROUP')){need('BY');gb=[];do gb.push(ex());while(eat(','))}
+  const hv=eat('HAVING')?ex():null,ob=[];if(eat('ORDER')){need('BY');do{const f=ex();ob.push([f,eat('DESC')?-1:(eat('ASC'),1)])}while(eat(','))}
+  const lim=eat('LIMIT')?nx().v:null,agg=hasAgg||gb;
+  return db=>{const t0=tb(db,tn),AL=[[al,t0],...js.map(j=>[j.ja,tb(db,j.jt)])];let rows=t0.rows.map(r=>({[al]:r}));
+   for(const j of js){const t1=tb(db,j.jt),o=[];for(const c of rows){let m=0;for(const r of t1.rows){const n={...c,[j.ja]:r};if(j.on(n)){o.push(n);m++}}if(!m&&j.left)o.push({...c,[j.ja]:Object.fromEntries(t1.cols.map(x=>[x.n,null]))})}rows=o}
+   if(w)rows=rows.filter(c=>w(c));
+   const cols=items.flatMap(it=>it.star?AL.flatMap(([a,t])=>t.cols.map(x=>({n:x.n,f:c=>c[a][x.n]}))):[it]);
+   let G;if(agg){const m=new Map();if(gb)rows.forEach(c=>{const k=JSON.stringify(gb.map(f=>f(c)));m.has(k)?m.get(k).push(c):m.set(k,[c])});else m.set(0,rows);G=[...m.values()].map(g=>[g[0]||{},g])}else G=rows.map(c=>[c,null]);
+   if(hv)G=G.filter(([c,g])=>hv(c,g));
+   let R=G.map(([c,g])=>({o:cols.map(x=>x.f(c,g)),k:ob.map(([f])=>f(c,g))}));
+   if(ob.length)R.sort((a,b)=>{for(let k=0;k<ob.length;k++){const x=a.k[k],y=b.k[k];if(x<y)return-ob[k][1];if(x>y)return ob[k][1]}return 0});
+   let out=R.map(r=>r.o);if(dist){const s=new Set;out=out.filter(r=>{const k=JSON.stringify(r);return s.has(k)?0:s.add(k)})}
+   if(lim!=null)out=out.slice(0,lim);return{cols:cols.map(c=>c.n),rows:out}}}
+ function stmt(){const t=nx();
+  if(t.u=='SELECT')return sel();
+  if(t.u=='INSERT'){need('INTO');const tn=nx().v;let cn=null;if(eat('(')){cn=[];do cn.push(nx().v);while(eat(','));need(')')}need('VALUES');const V=[];
+   do{need('(');const r=[];do r.push(ex());while(eat(','));need(')');V.push(r)}while(eat(','));
+   return db=>{const t=tb(db,tn),names=cn||t.cols.map(c=>c.n);V.forEach(r=>{if(r.length!=names.length)err('Значений: '+r.length+', а столбцов: '+names.length);const o={};t.cols.forEach(c=>o[c.n]=null);names.forEach((n,k)=>{const c=t.cols.find(c=>c.n.toLowerCase()==n.toLowerCase())||err('Нет столбца «'+n+'»');o[c.n]=r[k]({})});t.rows.push(o)});return{msg:'Добавлено строк: '+V.length,t:t.name}}}
+  if(t.u=='UPDATE'){const tn=nx().v;need('SET');const S=[];do{const c=nx().v;need('=');S.push([c,ex()])}while(eat(','));const w=eat('WHERE')?ex():null;
+   return db=>{const t=tb(db,tn);let n=0;t.rows.forEach(r=>{const c={[tn]:r};if(!w||w(c)){S.forEach(([k,f])=>{const key=t.cols.find(x=>x.n.toLowerCase()==k.toLowerCase())||err('Нет столбца «'+k+'»');r[key.n]=f(c)});n++}});return{msg:'Изменено строк: '+n,t:t.name}}}
+  if(t.u=='DELETE'){need('FROM');const tn=nx().v,w=eat('WHERE')?ex():null;return db=>{const t=tb(db,tn),b=t.rows.length;t.rows=t.rows.filter(r=>!(w?w({[tn]:r}):1));return{msg:'Удалено строк: '+(b-t.rows.length),t:t.name}}}
+  if(t.u=='CREATE'){need('TABLE');const tn=nx().v;need('(');const cols=[];do{const n=nx().v,ty=nx().v.toUpperCase();let d=0,k=0;while(T[i]&&!(d==0&&is(',',')'))){const z=nx();if(z.u=='(')d++;if(z.u==')')d--;if(z.u=='PRIMARY')k=1}cols.push({n,t:ty,k})}while(eat(','));need(')');
+   return db=>{if(Object.keys(db).some(k=>k.toLowerCase()==tn.toLowerCase()))err('Таблица «'+tn+'» уже есть');db[tn]={name:tn,cols,rows:[]};return{msg:'Таблица «'+tn+'» создана',t:tn}}}
+  if(t.u=='DROP'){need('TABLE');const tn=nx().v;return db=>{const t=tb(db,tn);delete db[t.name];return{msg:'Таблица «'+tn+'» удалена'}}}
+  err('Команда «'+t.v+'» не поддерживается. Доступны SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, DROP TABLE')}
+ const out=[];while(i<T.length){if(eat(';'))continue;out.push(stmt());if(i<T.length&&!is(';'))err('Лишнее в запросе: «'+T[i].v+'». Возможно, пропущена запятая или ;')}
+ return out}
+function run(sql,db){const st=parse(sql);if(!st.length)err('Запрос пустой');const o={msgs:[],t:new Set,res:null};for(const f of st){const r=f(db);if(r.cols)o.res=r;else{o.msgs.push(r.msg);r.t&&o.t.add(r.t)}}return o}
+/* ===== данные ===== */
+const mk=(name,c,rows)=>{const cols=c.split(',').map(x=>{const[n,t]=x.split(':');return{n,t:t.replace('*',''),k:t.endsWith('*')}});return{name,cols,rows:rows.map(r=>Object.fromEntries(cols.map((x,j)=>[x.n,r[j]])))}};
+const seed=()=>({students:mk('students','id:INT*,name:TEXT,city:TEXT,age:INT',[[1,'Аня','Москва',19],[2,'Борис','Казань',22],[3,'Вика','Москва',21],[4,'Глеб','Омск',20],[5,'Дима','Казань',23],[6,'Ева','Москва',18],[7,'Женя','Омск',24],[8,'Зоя','Казань',20]]),
+ courses:mk('courses','id:INT*,title:TEXT,hours:INT',[[1,'SQL',40],[2,'Python',60],[3,'Дизайн',30],[4,'Электроника',50]]),
+ grades:mk('grades','student_id:INT,course_id:INT,score:INT',[[1,1,90],[1,2,55],[2,1,72],[3,2,88],[3,3,45],[4,1,60],[5,4,95],[6,3,58],[7,2,77],[8,1,66]])});
+const TK=[
+{t:'Все студенты',d:'Выведи все столбцы таблицы students.',s:'SELECT * FROM students'},
+{t:'Старше 20',d:'Найди студентов старше 20 лет.',s:'SELECT * FROM students WHERE age > 20'},
+{t:'Длинные курсы',d:'Названия курсов: от самых долгих к коротким.',s:'SELECT title FROM courses ORDER BY hours DESC',o:1},
+{t:'Города',d:'Сколько студентов в каждом городе? Нужны город и число.',s:'SELECT city, COUNT(*) FROM students GROUP BY city'},
+{t:'Имя и балл',d:'Имя студента и его оценка. Соедини students и grades через JOIN.',s:'SELECT students.name, grades.score FROM students JOIN grades ON grades.student_id = students.id'},
+{t:'Новый студент',d:"Добавь в students строку: 9, Лев, Тбилиси, 19.",s:"INSERT INTO students VALUES (9,'Лев','Тбилиси',19)",m:'students'},
+{t:'Больше часов',d:'Прибавь 10 часов всем курсам.',s:'UPDATE courses SET hours = hours + 10',m:'courses'},
+{t:'Чистка оценок',d:'Удали оценки ниже 60.',s:'DELETE FROM grades WHERE score < 60',m:'grades'}];
+const CL=['ev','say','mem','rep','dev','cg','ord'];
+const PN=[['sel','Первый запрос','Выполни любой SELECT','table',/^\s*select/i],['whr','Фильтр','Используй WHERE','bulb',/\bwhere\b/i],['ord','Порядок','Используй ORDER BY','sort',/order\s+by/i],['grp','Группировка','Используй GROUP BY','box',/group\s+by/i],['jn','Связь таблиц','Сделай JOIN','branch',/\bjoin\b/i],['agg','Считаю','Используй COUNT, SUM, AVG, MIN или MAX','chip',/\b(count|sum|avg|min|max)\s*\(/i],['ins','Новая строка','Выполни INSERT','plus',/\binsert\b/i],['upd','Правка','Выполни UPDATE','repeat',/\bupdate\b/i],['del','Уборка','Выполни DELETE','trash',/\bdelete\b/i],['crt','Архитектор','Создай свою таблицу через CREATE TABLE','db',/create\s+table/i],['er','Опечатка — не страшно','Получи первую ошибку','x',null],['t5','Пятёрка','Реши 5 заданий','flag',null],['t8','Все задания','Реши все задания','key',null]];
+/* ===== состояние ===== */
+let S={db:seed(),done:[],pins:[],seen:[],cur:0,q:'SELECT * FROM students WHERE age > 20',tab:'students'},nw=new Set,fl=new Set,fresh=new Set;
+try{const j=JSON.parse(localStorage.getItem('adele-sql'));if(j&&j.db)S=j}catch(e){}
+const save=()=>{try{localStorage.setItem('adele-sql',JSON.stringify(S))}catch(e){}};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+const give=id=>{if(S.pins.includes(id))return;S.pins.push(id);fresh.add(id);toast('Новый пин: '+PN.find(p=>p[0]==id)[1]);$('pb').classList.add('dot');drawPins()};
+/* ===== отрисовка ===== */
+const tbl=(c,r)=>`<table><tr>${c.map(x=>`<th>${H(x)}</th>`).join('')}</tr>${r.map(w=>`<tr>${w.map(v=>v==null?'<td class="nu">NULL</td>':`<td>${H(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+function drawTasks(){$('tl').innerHTML='';TK.forEach((t,k)=>{const b=document.createElement('button');b.className='tk '+CL[k%7]+(S.done.includes(k)?' done':'')+(S.cur==k?' cur':'');b.innerHTML=`<span class="cbx">${S.done.includes(k)?ic('check',13):''}</span><span>${t.t}<small>${H(t.d)}</small></span>`;b.onclick=()=>{S.cur=k;drawTasks();drawGoal();save();go(1)};$('tl').append(b)})}
+function drawGoal(){const t=TK[S.cur];$('goal').innerHTML=t?`<b>Задание ${S.cur+1}: ${t.t}</b><span>${H(t.d)}</span>`:''}
+function drawDB(){const names=Object.keys(S.db),cn=Object.keys(S.db).indexOf(S.tab);if(S.tab!='_s'&&cn<0)S.tab=names[0]||'_s';
+ $('tabs').innerHTML=names.map(n=>`<button class="tab ${CL[names.indexOf(n)%7]} ${S.tab==n?'on':''} ${fl.has(n)?'fl':''}" data-t="${H(n)}"><i></i>${H(n)}</button>`).join('')+`<button class="tab ${S.tab=='_s'?'on':''}" data-t="_s">${ic('branch',14)}Схема</button>`;
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;fl.delete(S.tab);drawDB();save()});
+ const colr=n=>CL[names.indexOf(n)%7];
+ const fk=c=>c.n.endsWith('_id')?names.find(n=>n.toLowerCase().startsWith(c.n.slice(0,-3).toLowerCase())):null;
+ if(S.tab=='_s'){$('dbv').innerHTML='<div class="sch">'+names.map(n=>{const t=S.db[n];return`<div class="sc ${colr(n)}"><h4>${H(n)}<span>${t.rows.length}</span></h4>${t.cols.map(c=>{const f=fk(c);return`<div>${c.k?`<span class="key">${ic('key',14)}</span>`:''}${H(c.n)}${f?`<span class="fk ${colr(f)}">→ ${H(f)}</span>`:''}<em>${H(c.t)}</em></div>`}).join('')}</div>`}).join('')+'</div>';return}
+ const t=S.db[S.tab];if(!t){$('dbv').innerHTML='<div class="empty">Таблиц нет. Создай её через CREATE TABLE.</div>';return}
+ $('dbv').innerHTML=`<div class="meta"><span>Строк: ${t.rows.length}</span><span>Столбцов: ${t.cols.length}</span></div><div class="tw" style="border:0;border-radius:0"><table><tr>${t.cols.map(c=>{const f=fk(c);return`<th>${c.k?`<span class="key">${ic('key',13)}</span> `:''}${H(c.n)} <small style="color:var(--mu);font-weight:400">${H(c.t)}${f?' → '+H(f):''}</small></th>`}).join('')}</tr>${t.rows.map(r=>`<tr class="${nw.has(S.tab+'|'+JSON.stringify(r))?'nw':''}">${t.cols.map(c=>r[c.n]==null?'<td class="nu">NULL</td>':`<td>${H(r[c.n])}</td>`).join('')}</tr>`).join('')||`<tr><td class="empty" colspan="9">Таблица пуста. Добавь строки через INSERT.</td></tr>`}</table></div>`}
+function drawPins(){$('pc').textContent=S.pins.length+' / '+PN.length;$('pb').innerHTML=ic('pin')+`<span class="t">Пины</span><span class="n" style="margin:0">${S.pins.length}/${PN.length}</span>`;
+ $('bd').innerHTML=PN.map((p,k)=>{const on=S.pins.includes(p[0]);return`<div class="pin ${on?CL[k%7]:'lk'} ${fresh.has(p[0])?'fresh':''}" style="--r:${(k*37%9)-4}deg"><div class="pn">${ic(p[3],30)}</div><div><b>${on?p[1]:'???'}</b><small>${p[2]}</small></div></div>`}).join('')}
+/* ===== запуск ===== */
+const same=(a,b,t,o)=>{if(t.m)return JSON.stringify(a.db[t.m].rows)==JSON.stringify(b.db[t.m].rows);if(!a.res||!b.res)return false;const f=r=>r.map(x=>x.map(String).join('|'));let x=f(a.res.rows),y=f(b.res.rows);if(!t.o){x.sort();y.sort()}return JSON.stringify(x)==JSON.stringify(y)};
+const chk=(sql,t)=>{const A=seed(),B=seed(),a=run(sql,A),b=run(t.s,B);return same({db:A,res:a.res},{db:B,res:b.res},t)};
+function exec(){const sql=$('q').value;S.q=sql;const snap=new Set;Object.values(S.db).forEach(t=>t.rows.forEach(r=>snap.add(t.name+'|'+JSON.stringify(r))));
+ const msg=$('msg'),out=$('out');let r;
+ try{const db=structuredClone(S.db);r=run(sql,db);S.db=db}catch(e){msg.innerHTML=`<span class="err">Ошибка: ${H(e.message)}</span>`;out.hidden=true;give('er');save();return}
+ nw=new Set;fl=new Set(r.t);Object.values(S.db).forEach(t=>t.rows.forEach(x=>{const k=t.name+'|'+JSON.stringify(x);if(!snap.has(k))nw.add(k)}));
+ let m=r.msgs.map(x=>`<span class="ok">${H(x)}</span>`).join('\n');
+ if(r.res){out.hidden=false;out.innerHTML=r.res.rows.length?tbl(r.res.cols,r.res.rows):'<div class="empty">Ничего не найдено. Запрос верный, но под условие не подошла ни одна строка.</div>';m+=(m?'\n':'')+`<span class="ok">Найдено строк: ${r.res.rows.length}</span>`}else out.hidden=true;
+ PN.forEach(p=>p[4]&&p[4].test(sql)&&give(p[0]));
+ const t=TK[S.cur];if(t){try{if(chk(sql,t)){if(!S.done.includes(S.cur)){S.done.push(S.cur);if(S.done.length>=5)give('t5');if(S.done.length>=TK.length)give('t8')}m+=`\n<span class="ok">Задание выполнено.</span>`+(S.cur<TK.length-1?'<button class="nx" id="nxt">Дальше</button>':'');drawTasks()}}catch(e){}}
+ msg.innerHTML=m;const nb=$('nxt');if(nb)nb.onclick=()=>{S.cur++;drawTasks();drawGoal();$('q').value='';save()};
+ if(S.tab!='_s'&&r.t.size&&!r.t.has(S.tab))S.tab=[...r.t][0];drawDB();save()}
+/* ===== события ===== */
+$('run').innerHTML=ic('play')+'Выполнить <small>Ctrl+Enter</small>';$('clr').innerHTML=ic('x')+'Очистить';$('rs').innerHTML=ic('reset')+'<span class="t">Сбросить базу</span>';$('px').innerHTML=ic('x');$('ent').innerHTML=ic('enter')+'Enter';
+$('q').value=S.q;$('run').onclick=exec;$('ent').onclick=exec;$('clr').onclick=()=>{$('q').value='';$('q').focus()};
+$('q').addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();exec()}if(e.key=='Tab'){e.preventDefault();ins('  ')}});
+function ins(s){const q=$('q'),a=q.selectionStart;q.setRangeText(s,a,q.selectionEnd,'end');q.focus()}
+['SELECT','FROM','WHERE','*',',','(',')',"'",'=','<','>','JOIN','ON','GROUP BY','ORDER BY','COUNT(*)','INSERT INTO','VALUES','UPDATE','SET','DELETE','AND','LIKE',';'].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onmousedown=e=>e.preventDefault();b.onclick=()=>ins(/^[A-Z]/.test(k)&&k!='COUNT(*)'?k+' ':k);$('ks').append(b)});
+$('nl').onmousedown=e=>e.preventDefault();$('nl').onclick=()=>ins('\n');$('ent').onmousedown=e=>e.preventDefault();
+$('rs').onclick=()=>{S.db=seed();S.done=S.done;nw=new Set;fl=new Set;drawDB();$('out').hidden=true;$('msg').innerHTML='<span class="u">База возвращена к исходному виду.</span>';save()};
+$('pb').onclick=()=>{$('pm').classList.add('on');$('pb').classList.remove('dot');drawPins();setTimeout(()=>{fresh=new Set},700)};
+$('px').onclick=()=>$('pm').classList.remove('on');$('pm').onclick=e=>{if(e.target==$('pm'))$('pm').classList.remove('on')};
+const TABS=[['list','Задания'],['code','Запрос'],['db','База']];
+const go=n=>{if(n==0&&innerWidth>900)return;document.body.dataset.tab=n;[...$('nav').children].forEach((b,k)=>b.classList.toggle('on',k==n));document.querySelectorAll('.wt').forEach(b=>b.classList.toggle('on',+b.dataset.n==n))};
+TABS.forEach((t,k)=>{const b=document.createElement('button');b.innerHTML=ic(t[0],20)+t[1];b.onclick=()=>go(k);$('nav').append(b)});go(1);
+const vv=window.visualViewport;const kbp=()=>{if(!vv)return;const k=innerHeight-vv.height-vv.offsetTop;document.documentElement.style.setProperty('--kbb',(k>80?k:62+0)+'px')};
+if(vv){vv.addEventListener('resize',kbp);vv.addEventListener('scroll',kbp)}
+const wts=document.querySelectorAll('.wt');wts[0].innerHTML=ic('code',15)+'Терминал';wts[1].innerHTML=ic('db',15)+'База';wts.forEach(b=>b.onclick=()=>go(+b.dataset.n));
+drawTasks();drawGoal();drawDB();drawPins();
+</script></body></html>
